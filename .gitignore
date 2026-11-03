@@ -1,0 +1,18 @@
+# Segredos e configurações locais: nunca vão para o GitHub
+# Notas locais do assistente
+CLAUDE.md
+.claude/
+.env
+*.env
+.databrickscfg
+.databricks/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/
