@@ -1,0 +1,735 @@
+{
+  "datasets": [
+    {
+      "name": "d7a9ab24",
+      "displayName": "indicadores_governanca",
+      "queryLines": [
+        "SELECT\r\n",
+        "  round(100 * sum(tabelas_com_descricao) / sum(tabelas), 0)              AS pct_tabelas_documentadas,\r\n",
+        "  round(100 * sum(tabelas_com_dono_grupo) / sum(tabelas), 0)             AS pct_tabelas_com_dono_grupo,\r\n",
+        "  round(100 * sum(colunas_com_descricao) / sum(colunas), 0)              AS pct_colunas_documentadas,\r\n",
+        "  round(100 * sum(colunas_sensiveis_mascaradas) / sum(colunas_sensiveis), 0) AS pct_dado_pessoal_mascarado,\r\n",
+        "  (SELECT coalesce(sum(eventos), 0) FROM fintech_dev.painel.acessos WHERE resultado = 'negado') AS acessos_negados,\r\n",
+        "  (SELECT count(*) FROM fintech_dev.painel.linhagem_dado_pessoal\r\n",
+        "    WHERE camada_destino = 'gold' AND forma = 'bruto')                    AS dado_pessoal_bruto_na_gold,\r\n",
+        "  max(atualizado_em)                                                      AS atualizado_em\r\n",
+        "FROM fintech_dev.painel.cobertura"
+      ]
+    },
+    {
+      "name": "1bdbb271",
+      "displayName": "cobertura_por_camada",
+      "queryLines": [
+        "SELECT camada, tabelas, tabelas_com_descricao, tabelas_com_dono_grupo,\r\n",
+        "       colunas, colunas_com_descricao, colunas_sensiveis, colunas_sensiveis_mascaradas\r\n",
+        "FROM fintech_dev.painel.cobertura\r\n",
+        "ORDER BY CASE camada WHEN 'bronze' THEN 1 WHEN 'silver' THEN 2 ELSE 3 END"
+      ]
+    },
+    {
+      "name": "71f81bc6",
+      "displayName": "acessos_por_dia",
+      "queryLines": [
+        "SELECT data, resultado, sum(eventos) AS eventos\r\n",
+        "FROM fintech_dev.painel.acessos\r\n",
+        "GROUP BY ALL"
+      ]
+    },
+    {
+      "name": "c7a21987",
+      "displayName": "acessos_negados",
+      "queryLines": [
+        "SELECT data,\r\n",
+        "       regexp_replace(usuario, '^(.)[^@]*', '$1***') AS usuario,\r\n",
+        "       objeto, acao, sum(eventos) AS tentativas\r\n",
+        "FROM fintech_dev.painel.acessos\r\n",
+        "WHERE resultado = 'negado'\r\n",
+        "GROUP BY ALL\r\n",
+        "ORDER BY data DESC, tentativas DESC"
+      ]
+    },
+    {
+      "name": "45b44822",
+      "displayName": "linhagem",
+      "queryLines": [
+        "SELECT replace(origem, 'fintech_dev.', '')  AS origem,\r\n",
+        "       replace(destino, 'fintech_dev.', '') AS destino,\r\n",
+        "       camada_destino, ultima_execucao\r\n",
+        "FROM fintech_dev.painel.linhagem\r\n",
+        "ORDER BY CASE camada_destino WHEN 'bronze' THEN 1 WHEN 'silver' THEN 2 ELSE 3 END, destino"
+      ]
+    },
+    {
+      "name": "90e4dc1b",
+      "displayName": "caminho_dado_pessoal",
+      "queryLines": [
+        "SELECT replace(tabela_origem, 'fintech_dev.', '')  AS origem,\r\n",
+        "       coluna_origem, tipo_dado_pessoal,\r\n",
+        "       replace(tabela_destino, 'fintech_dev.', '') AS destino,\r\n",
+        "       coluna_destino, forma\r\n",
+        "FROM fintech_dev.painel.linhagem_dado_pessoal\r\n",
+        "ORDER BY origem, coluna_origem, destino"
+      ]
+    },
+    {
+      "name": "557fa9f8",
+      "displayName": "uso_diario",
+      "queryLines": [
+        "SELECT data, produto, sum(quantidade) AS dbu\r\n",
+        "FROM fintech_dev.painel.uso_diario\r\n",
+        "WHERE unidade = 'DBU'\r\n",
+        "GROUP BY ALL"
+      ]
+    },
+    {
+      "name": "50d8bea5",
+      "displayName": "vencido_por_produto",
+      "queryLines": [
+        "SELECT mes, produto,\r\n",
+        "       round(100 * sum(valor_vencido) / nullif(sum(valor_emitido), 0), 1) AS pct_vencido_sobre_emitido\r\n",
+        "FROM fintech_dev.gold.indicadores_mensais\r\n",
+        "GROUP BY ALL\r\n",
+        "ORDER BY mes, produto"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "d54a4cf5",
+      "displayName": "Visão Geral",
+      "layout": [
+        {
+          "widget": {
+            "name": "ctr_pct_tabelas_documentadas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d7a9ab24",
+                  "fields": [
+                    {
+                      "name": "max(pct_tabelas_documentadas)",
+                      "expression": "MAX(`pct_tabelas_documentadas`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "% tabelas documentadas"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(pct_tabelas_documentadas)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "ctr_pct_dado_pessoal_mascarado",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d7a9ab24",
+                  "fields": [
+                    {
+                      "name": "max(pct_dado_pessoal_mascarado)",
+                      "expression": "MAX(`pct_dado_pessoal_mascarado`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "% dado pessoal mascarado"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(pct_dado_pessoal_mascarado)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "ctr_acessos_negados",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d7a9ab24",
+                  "fields": [
+                    {
+                      "name": "max(acessos_negados)",
+                      "expression": "MAX(`acessos_negados`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Acessos negados"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(acessos_negados)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "ctr_dado_pessoal_bruto_gold",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d7a9ab24",
+                  "fields": [
+                    {
+                      "name": "max(dado_pessoal_bruto_na_gold)",
+                      "expression": "MAX(`dado_pessoal_bruto_na_gold`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Dado pessoal bruto na Gold"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(dado_pessoal_bruto_na_gold)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl_cobertura_por_camada",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "1bdbb271",
+                  "fields": [
+                    {
+                      "name": "camada",
+                      "expression": "`camada`"
+                    },
+                    {
+                      "name": "tabelas",
+                      "expression": "`tabelas`"
+                    },
+                    {
+                      "name": "tabelas_com_descricao",
+                      "expression": "`tabelas_com_descricao`"
+                    },
+                    {
+                      "name": "tabelas_com_dono_grupo",
+                      "expression": "`tabelas_com_dono_grupo`"
+                    },
+                    {
+                      "name": "colunas",
+                      "expression": "`colunas`"
+                    },
+                    {
+                      "name": "colunas_com_descricao",
+                      "expression": "`colunas_com_descricao`"
+                    },
+                    {
+                      "name": "colunas_sensiveis",
+                      "expression": "`colunas_sensiveis`"
+                    },
+                    {
+                      "name": "colunas_sensiveis_mascaradas",
+                      "expression": "`colunas_sensiveis_mascaradas`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Cobertura por camada"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "camada"
+                  },
+                  {
+                    "fieldName": "tabelas"
+                  },
+                  {
+                    "fieldName": "tabelas_com_descricao"
+                  },
+                  {
+                    "fieldName": "tabelas_com_dono_grupo"
+                  },
+                  {
+                    "fieldName": "colunas"
+                  },
+                  {
+                    "fieldName": "colunas_com_descricao"
+                  },
+                  {
+                    "fieldName": "colunas_sensiveis"
+                  },
+                  {
+                    "fieldName": "colunas_sensiveis_mascaradas"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_acessos_por_dia",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "71f81bc6",
+                  "fields": [
+                    {
+                      "name": "resultado",
+                      "expression": "`resultado`"
+                    },
+                    {
+                      "name": "data",
+                      "expression": "`data`"
+                    },
+                    {
+                      "name": "sum(eventos)",
+                      "expression": "SUM(`eventos`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Acessos por dia"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "data",
+                  "displayName": "data",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(eventos)",
+                  "displayName": "eventos",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "resultado",
+                  "displayName": "resultado",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl_caminho_dado_pessoal",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "90e4dc1b",
+                  "fields": [
+                    {
+                      "name": "origem",
+                      "expression": "`origem`"
+                    },
+                    {
+                      "name": "coluna_origem",
+                      "expression": "`coluna_origem`"
+                    },
+                    {
+                      "name": "tipo_dado_pessoal",
+                      "expression": "`tipo_dado_pessoal`"
+                    },
+                    {
+                      "name": "destino",
+                      "expression": "`destino`"
+                    },
+                    {
+                      "name": "coluna_destino",
+                      "expression": "`coluna_destino`"
+                    },
+                    {
+                      "name": "forma",
+                      "expression": "`forma`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Caminho do dado pessoal"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "origem"
+                  },
+                  {
+                    "fieldName": "coluna_origem"
+                  },
+                  {
+                    "fieldName": "tipo_dado_pessoal"
+                  },
+                  {
+                    "fieldName": "destino"
+                  },
+                  {
+                    "fieldName": "coluna_destino"
+                  },
+                  {
+                    "fieldName": "forma"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl_acessos_negados",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "c7a21987",
+                  "fields": [
+                    {
+                      "name": "data",
+                      "expression": "`data`"
+                    },
+                    {
+                      "name": "usuario",
+                      "expression": "`usuario`"
+                    },
+                    {
+                      "name": "acao",
+                      "expression": "`acao`"
+                    },
+                    {
+                      "name": "tentativas",
+                      "expression": "`tentativas`"
+                    },
+                    {
+                      "name": "objeto",
+                      "expression": "`objeto`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Acessos negados por usuário",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "data"
+                  },
+                  {
+                    "fieldName": "usuario"
+                  },
+                  {
+                    "fieldName": "acao"
+                  },
+                  {
+                    "fieldName": "tentativas"
+                  },
+                  {
+                    "fieldName": "objeto"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "line_vencido_por_produto",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "50d8bea5",
+                  "fields": [
+                    {
+                      "name": "produto",
+                      "expression": "`produto`"
+                    },
+                    {
+                      "name": "mes",
+                      "expression": "`mes`"
+                    },
+                    {
+                      "name": "avg(pct_vencido_sobre_emitido)",
+                      "expression": "AVG(`pct_vencido_sobre_emitido`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "% vencido sobre emitido por produto"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes",
+                  "displayName": "mes",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(pct_vencido_sobre_emitido)",
+                  "displayName": "pct_vencido_sobre_emitido",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "produto",
+                  "displayName": "produto",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_uso_diario",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "557fa9f8",
+                  "fields": [
+                    {
+                      "name": "produto",
+                      "expression": "`produto`"
+                    },
+                    {
+                      "name": "data",
+                      "expression": "`data`"
+                    },
+                    {
+                      "name": "sum(dbu)",
+                      "expression": "SUM(`dbu`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Consumo diário (DBU) por produto"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "data",
+                  "displayName": "data",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(dbu)",
+                  "displayName": "dbu",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "produto",
+                  "displayName": "produto",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}

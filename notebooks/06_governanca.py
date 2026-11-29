@@ -189,7 +189,29 @@ for tabela, texto in descricao_tabelas.items():
 for tabela, colunas in descricao_colunas.items():
     for coluna, texto in colunas.items():
         spark.sql(f"ALTER TABLE {catalogo}.{tabela} ALTER COLUMN {coluna} COMMENT '{sql_texto(texto)}'")
-print("Descrições aplicadas")
+
+# Bronze: as colunas são as da origem, como chegaram (tudo texto). Em vez de repetir à mão,
+# reaproveita a descrição da coluna de mesmo nome na Silver e marca que é o valor bruto.
+colunas_tecnicas = {
+    "_arquivo_origem": "Arquivo de onde a linha veio (rastreabilidade)",
+    "_carregado_em": "Data e hora em que a linha foi carregada na Bronze",
+    "_rescued_data": "Campos que não couberam no esquema esperado (guardados pelo Auto Loader)",
+}
+descricao_por_nome = {col: txt for cols in descricao_colunas.values() for col, txt in cols.items()}
+colunas_bronze = spark.sql(f"""
+    SELECT table_name, column_name FROM {catalogo}.information_schema.columns
+    WHERE table_schema = 'bronze'
+""").collect()
+for col in colunas_bronze:
+    nome = col.column_name
+    if nome in colunas_tecnicas:
+        texto = colunas_tecnicas[nome]
+    elif nome in descricao_por_nome:
+        texto = f"Valor bruto da origem, em texto. Na Silver: {descricao_por_nome[nome]}"
+    else:
+        texto = "Valor bruto da origem, em texto, sem tratamento"
+    spark.sql(f"ALTER TABLE {catalogo}.bronze.{col.table_name} ALTER COLUMN `{nome}` COMMENT '{sql_texto(texto)}'")
+print(f"Descrições aplicadas (inclusive {len(colunas_bronze)} colunas da Bronze)")
 
 # COMMAND ----------
 
