@@ -2,7 +2,7 @@
 
 A Medallion lakehouse for a fictional Brazilian fintech, built on Databricks with **Unity Catalog governance**: least-privilege access by group, LGPD-oriented data classification, tag-driven column masking, row-level security, data quality quarantine and documented ownership.
 
-> **Status:** pipeline, governance and the governance dashboard are done. Final polish and publication are next.
+> **Status:** pipeline, governance and the governance dashboard are done. Next steps are in the [roadmap](#roadmap).
 > All data is synthetic, generated inside the project. No real personal data is used.
 
 ## Architecture
